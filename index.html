@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Periodic Table Quiz</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#0d1416;
+  --panel:#141d21;
+  --panel-2:#182226;
+  --line:#233034;
+  --text:#dfe9ea;
+  --muted:#6d8288;
+  --accent:#5eead4;
+  --accent-dim:#1f4d47;
+  --miss:#f0b429;
+  --danger:#e0453f;
+  --danger-dim:#3a1614;
+
+  --c-alkali:#e6735c;
+  --c-erdalkali:#e6a35c;
+  --c-uebergang:#5c9ee6;
+  --c-lanth:#b45ce6;
+  --c-actin:#e65cb0;
+  --c-metall:#7fb894;
+  --c-halbmetall:#c7c15c;
+  --c-nichtmetall:#5ce6c4;
+  --c-halogen:#5cc4e6;
+  --c-edelgas:#8f9de6;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, #12242233, transparent),
+    var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  padding:28px 20px 60px;
+  min-height:100vh;
+}
+
+.wrap{max-width:1180px;margin:0 auto;}
+
+/* ---------- Header ---------- */
+.title-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:18px;
+}
+h1{
+  font-family:'Space Mono',monospace;
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:0.02em;
+  margin:0;
+}
+.hard-reset-btn{
+  background:var(--danger-dim);
+  border:1px solid var(--danger);
+  color:var(--danger);
+  font-family:'Inter',sans-serif;
+  font-size:12.5px;
+  font-weight:700;
+  padding:9px 14px;
+  border-radius:7px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s, color .15s;
+}
+.hard-reset-btn:hover{ background:var(--danger); color:#1a0605; }
+
+/* ---------- Console ---------- */
+.console{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:20px;
+  align-items:stretch;
+  margin-bottom:14px;
+}
+@media (max-width:720px){
+  .console{grid-template-columns:1fr;}
+}
+
+.input-panel{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:18px 20px;
+}
+
+.input-row{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+
+#guessInput{
+  flex:1;
+  min-width:0;
+  background:#0a1113;
+  border:1px solid var(--line);
+  border-radius:7px;
+  color:var(--accent);
+  font-family:'Space Mono',monospace;
+  font-size:18px;
+  padding:13px 14px;
+  outline:none;
+  letter-spacing:0.02em;
+  transition:border-color .15s, box-shadow .15s;
+}
+#guessInput::placeholder{color:var(--muted);}
+#guessInput:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-dim);
+}
+#guessInput:disabled{ opacity:.5; cursor:not-allowed; }
+#guessInput.shake{animation:shake .3s;}
+@keyframes shake{
+  25%{transform:translateX(-5px);}
+  75%{transform:translateX(5px);}
+}
+
+.btn{
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--muted);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  font-weight:600;
+  padding:12px 16px;
+  border-radius:7px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.btn:disabled{ opacity:.4; cursor:not-allowed; }
+.btn-enter{ border-color:var(--accent-dim); color:var(--accent); }
+.btn-enter:hover:not(:disabled){ background:var(--accent-dim); }
+.btn-clear:hover:not(:disabled){ border-color:var(--miss); color:var(--miss); }
+
+.feedback{
+  min-height:18px;
+  margin-top:9px;
+  font-family:'Space Mono',monospace;
+  font-size:12.5px;
+  color:var(--muted);
+}
+.feedback.ok{color:var(--accent);}
+.feedback.bad{color:var(--miss);}
+
+/* ---------- toggle switch (Latein) ---------- */
+.settings-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+}
+.toggle{
+  position:relative;
+  width:38px;
+  height:21px;
+  flex-shrink:0;
+}
+.toggle input{ opacity:0; width:0; height:0; position:absolute; }
+.toggle-track{
+  position:absolute; inset:0;
+  background:#0a1113;
+  border:1px solid var(--line);
+  border-radius:11px;
+  cursor:pointer;
+  transition:background .15s, border-color .15s;
+}
+.toggle-track::before{
+  content:"";
+  position:absolute;
+  top:2px; left:2px;
+  width:15px; height:15px;
+  border-radius:50%;
+  background:var(--muted);
+  transition:transform .18s, background .18s;
+}
+.toggle input:checked + .toggle-track{ border-color:var(--accent); background:var(--accent-dim); }
+.toggle input:checked + .toggle-track::before{ transform:translateX(17px); background:var(--accent); }
+.settings-label{
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  color:var(--text);
+  cursor:pointer;
+  user-select:none;
+}
+.settings-hint{
+  font-family:'Space Mono',monospace;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* ---------- Stopwatch ---------- */
+.watch-panel{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:16px 26px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:220px;
+  gap:8px;
+}
+.watch-label{
+  font-family:'Space Mono',monospace;
+  font-size:10.5px;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.watch-time{
+  font-family:'Space Mono',monospace;
+  font-size:34px;
+  font-weight:700;
+  color:var(--accent);
+  text-shadow:0 0 18px var(--accent-dim);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0.02em;
+}
+.watch-sub{
+  font-family:'Space Mono',monospace;
+  font-size:11px;
+  color:var(--muted);
+}
+.start-btn{
+  margin-top:4px;
+  background:var(--accent-dim);
+  border:1px solid var(--accent);
+  color:var(--accent);
+  font-family:'Space Mono',monospace;
+  font-size:13px;
+  font-weight:700;
+  padding:9px 22px;
+  border-radius:7px;
+  cursor:pointer;
+  letter-spacing:0.05em;
+  transition:background .15s;
+}
+.start-btn:hover{ background:var(--accent); color:#06201b; }
+.start-btn.hidden{ display:none; }
+
+/* ---------- Progress ---------- */
+.progress-bar-outer{
+  height:6px;
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  border-radius:4px;
+  overflow:hidden;
+  margin-bottom:26px;
+}
+.progress-bar-inner{
+  height:100%;
+  background:linear-gradient(90deg,var(--accent-dim),var(--accent));
+  width:0%;
+  transition:width .25s ease;
+}
+.progress-text{
+  font-family:'Space Mono',monospace;
+  font-size:11.5px;
+  color:var(--muted);
+  margin-bottom:10px;
+  display:flex;
+  justify-content:space-between;
+}
+
+/* ---------- Periodic table ---------- */
+.table-scroll{
+  overflow-x:auto;
+  padding-bottom:8px;
+}
+.ptable{
+  display:grid;
+  grid-template-columns:repeat(18, minmax(50px,1fr));
+  gap:4px;
+  min-width:980px;
+}
+.row-gap{ height:14px; grid-column:1/-1; }
+
+.cell{
+  aspect-ratio:1/1;
+  position:relative;
+  border-radius:5px;
+  border:1px solid var(--line);
+  background:var(--panel);
+  overflow:hidden;
+  cursor:default;
+  transition:background .2s, border-color .2s, box-shadow .2s;
+}
+.cell.placeholder{ visibility:hidden; }
+
+.cell .num{
+  position:absolute;
+  top:3px; left:5px;
+  font-family:'Space Mono',monospace;
+  font-size:9px;
+  color:var(--muted);
+}
+.cell .sym{
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%,-46%);
+  font-family:'Space Mono',monospace;
+  font-weight:700;
+  font-size:15px;
+  color:var(--muted);
+}
+.cell .name{
+  position:absolute;
+  bottom:3px; left:0; right:0;
+  text-align:center;
+  font-size:6.1px;
+  font-family:'Inter',sans-serif;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  padding:0 2px;
+}
+
+.cell.cat-alkali{ background:#362b2a; border-color:#7b4e46; }
+.cell.cat-erdalkali{ background:#36322a; border-color:#7b6446; }
+.cell.cat-uebergang{ background:#203241; border-color:#3d6284; }
+.cell.cat-lanth{ background:#2e2741; border-color:#644484; }
+.cell.cat-actin{ background:#362738; border-color:#7b446c; }
+.cell.cat-metall{ background:#253633; border-color:#4c6d5f; }
+.cell.cat-halbmetall{ background:#31372a; border-color:#6d7146; }
+.cell.cat-nichtmetall{ background:#203d3b; border-color:#3d8275; }
+.cell.cat-halogen{ background:#203841; border-color:#3d7384; }
+.cell.cat-edelgas{ background:#283141; border-color:#546184; }
+
+.cell.found{ box-shadow:0 0 14px -3px currentColor; }
+.cell.found.cat-alkali{ background:#563a36; border-color:#e6735c; color:#e6735c; }
+.cell.found.cat-erdalkali{ background:#564936; border-color:#e6a35c; color:#e6a35c; }
+.cell.found.cat-uebergang{ background:#2c4760; border-color:#5c9ee6; color:#5c9ee6; }
+.cell.found.cat-lanth{ background:#473360; border-color:#b45ce6; color:#b45ce6; }
+.cell.found.cat-actin{ background:#56334f; border-color:#e65cb0; color:#e65cb0; }
+.cell.found.cat-metall{ background:#374f47; border-color:#7fb894; color:#7fb894; }
+.cell.found.cat-halbmetall{ background:#4c5236; border-color:#c7c15c; color:#c7c15c; }
+.cell.found.cat-nichtmetall{ background:#2c5d55; border-color:#5ce6c4; color:#5ce6c4; }
+.cell.found.cat-halogen{ background:#2c5360; border-color:#5cc4e6; color:#5cc4e6; }
+.cell.found.cat-edelgas{ background:#3c4760; border-color:#8f9de6; color:#8f9de6; }
+
+.cell.found .sym{ color:currentColor; }
+.cell.found .num{ color:currentColor; opacity:.85; }
+.cell.found .name{ color:var(--text); opacity:.8; }
+
+@keyframes pop{
+  0%{ transform:scale(1); }
+  35%{ transform:scale(1.18); }
+  100%{ transform:scale(1); }
+}
+.cell.pop{ animation:pop .35s ease; }
+
+/* legend */
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 16px;
+  margin-top:18px;
+  font-family:'Space Mono',monospace;
+  font-size:10.5px;
+  color:var(--muted);
+}
+.legend span{ display:flex; align-items:center; gap:6px; }
+.legend i{ width:10px; height:10px; border-radius:2px; display:inline-block; }
+
+/* win state */
+.win-banner{
+  display:none;
+  margin-top:18px;
+  padding:16px 20px;
+  border:1px solid var(--accent);
+  background:var(--accent-dim);
+  border-radius:8px;
+  font-family:'Space Mono',monospace;
+  color:var(--accent);
+  text-align:center;
+  font-size:14px;
+}
+.win-banner.show{ display:block; }
+
+/* ---------- Bestätigungs-Modal (eigenes, da window.confirm hier blockiert wird) ---------- */
+.modal-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(5,9,10,0.72);
+  align-items:center;
+  justify-content:center;
+  z-index:50;
+  padding:20px;
+}
+.modal-overlay.show{ display:flex; }
+.modal-box{
+  background:var(--panel-2);
+  border:1px solid var(--danger);
+  border-radius:12px;
+  padding:24px 26px;
+  max-width:360px;
+  width:100%;
+  box-shadow:0 0 40px -8px var(--danger-dim);
+}
+.modal-title{
+  font-family:'Space Mono',monospace;
+  font-size:15px;
+  font-weight:700;
+  color:var(--danger);
+  margin:0 0 10px;
+}
+.modal-text{
+  font-family:'Inter',sans-serif;
+  font-size:13.5px;
+  color:var(--text);
+  line-height:1.5;
+  margin:0 0 20px;
+}
+.modal-actions{
+  display:flex;
+  gap:10px;
+  justify-content:flex-end;
+}
+.modal-btn{
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  font-weight:600;
+  padding:9px 16px;
+  border-radius:7px;
+  cursor:pointer;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--muted);
+}
+.modal-btn:hover{ border-color:var(--text); color:var(--text); }
+.modal-btn.danger{
+  background:var(--danger);
+  border-color:var(--danger);
+  color:#1a0605;
+}
+.modal-btn.danger:hover{ background:#f06a64; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="title-row">
+    <h1>Periodensystem-Quiz</h1>
+    <button class="hard-reset-btn" id="hardResetBtn">Zurücksetzen</button>
+  </div>
+
+  <div class="console">
+    <div class="input-panel">
+      <div class="input-row">
+        <input id="guessInput" type="text" placeholder="Zuerst Start drücken …" autocomplete="off" disabled />
+        <button class="btn btn-enter" id="enterBtn" disabled>Enter</button>
+        <button class="btn btn-clear" id="clearBtn">Löschen</button>
+      </div>
+      <div class="feedback" id="feedback">Drücke „Start“, um die Zeit zu starten und loszuraten.</div>
+
+      <div class="settings-row">
+        <label class="toggle">
+          <input type="checkbox" id="latinToggle">
+          <span class="toggle-track"></span>
+        </label>
+        <label class="settings-label" for="latinToggle">Lateinische Originalnamen ebenfalls akzeptieren</label>
+        <span class="settings-hint">(z. B. „Ferrum“ statt „Eisen“)</span>
+      </div>
+    </div>
+
+    <div class="watch-panel">
+      <div class="watch-label">Zeit</div>
+      <div class="watch-time" id="watchTime">00:00</div>
+      <div class="watch-sub" id="watchSub">wartet auf Start</div>
+      <button class="start-btn" id="startBtn">Start</button>
+    </div>
+  </div>
+
+  <div class="progress-text">
+    <span id="progressLabel">0 von 118 gefunden</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+
+  <div class="table-scroll">
+    <div class="ptable" id="ptable"></div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="win-banner" id="winBanner"></div>
+
+</div>
+
+<!-- Eigenes Bestätigungs-Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <p class="modal-title">Wirklich zurücksetzen?</p>
+    <p class="modal-text">Dein gesamter Fortschritt und die Zeit werden gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+    <div class="modal-actions">
+      <button class="modal-btn" id="modalCancel">Abbrechen</button>
+      <button class="modal-btn danger" id="modalConfirm">Ja, zurücksetzen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay show" id="langOverlay" style="background:var(--bg)">
+  <div class="modal-box" style="border-color:var(--accent);box-shadow:none">
+    <p class="modal-title" style="color:var(--accent)">Language</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="modal-btn" data-lang="de">Deutsch</button><button class="modal-btn" data-lang="en">English</button><button class="modal-btn" data-lang="es">Español</button><button class="modal-btn" data-lang="fr">Français</button><button class="modal-btn" data-lang="it">Italiano</button></div>
+    <div class="settings-row" style="margin-top:18px">
+      <label class="toggle"><input type="checkbox" id="multiToggle"><span class="toggle-track"></span></label>
+      <label class="settings-label" for="multiToggle">Multilingual<br><span class="settings-hint">Accept answers in all 5 languages</span></label>
+    </div>
+  </div>
+</div>
+
+<script>
+// -------- Elementdaten: [Symbol, Name, Ordnungszahl, Periode, Gruppe, Kategorie] --------
+const ELEMENTS = [
+["H","Wasserstoff",1,1,1,"nichtmetall"],
+["He","Helium",2,1,18,"edelgas"],
+["Li","Lithium",3,2,1,"alkali"],
+["Be","Beryllium",4,2,2,"erdalkali"],
+["B","Bor",5,2,13,"halbmetall"],
+["C","Kohlenstoff",6,2,14,"nichtmetall"],
+["N","Stickstoff",7,2,15,"nichtmetall"],
+["O","Sauerstoff",8,2,16,"nichtmetall"],
+["F","Fluor",9,2,17,"halogen"],
+["Ne","Neon",10,2,18,"edelgas"],
+["Na","Natrium",11,3,1,"alkali"],
+["Mg","Magnesium",12,3,2,"erdalkali"],
+["Al","Aluminium",13,3,13,"metall"],
+["Si","Silicium",14,3,14,"halbmetall"],
+["P","Phosphor",15,3,15,"nichtmetall"],
+["S","Schwefel",16,3,16,"nichtmetall"],
+["Cl","Chlor",17,3,17,"halogen"],
+["Ar","Argon",18,3,18,"edelgas"],
+["K","Kalium",19,4,1,"alkali"],
+["Ca","Calcium",20,4,2,"erdalkali"],
+["Sc","Scandium",21,4,3,"uebergang"],
+["Ti","Titan",22,4,4,"uebergang"],
+["V","Vanadium",23,4,5,"uebergang"],
+["Cr","Chrom",24,4,6,"uebergang"],
+["Mn","Mangan",25,4,7,"uebergang"],
+["Fe","Eisen",26,4,8,"uebergang"],
+["Co","Cobalt",27,4,9,"uebergang"],
+["Ni","Nickel",28,4,10,"uebergang"],
+["Cu","Kupfer",29,4,11,"uebergang"],
+["Zn","Zink",30,4,12,"uebergang"],
+["Ga","Gallium",31,4,13,"metall"],
+["Ge","Germanium",32,4,14,"halbmetall"],
+["As","Arsen",33,4,15,"halbmetall"],
+["Se","Selen",34,4,16,"nichtmetall"],
+["Br","Brom",35,4,17,"halogen"],
+["Kr","Krypton",36,4,18,"edelgas"],
+["Rb","Rubidium",37,5,1,"alkali"],
+["Sr","Strontium",38,5,2,"erdalkali"],
+["Y","Yttrium",39,5,3,"uebergang"],
+["Zr","Zirconium",40,5,4,"uebergang"],
+["Nb","Niob",41,5,5,"uebergang"],
+["Mo","Molybdän",42,5,6,"uebergang"],
+["Tc","Technetium",43,5,7,"uebergang"],
+["Ru","Ruthenium",44,5,8,"uebergang"],
+["Rh","Rhodium",45,5,9,"uebergang"],
+["Pd","Palladium",46,5,10,"uebergang"],
+["Ag","Silber",47,5,11,"uebergang"],
+["Cd","Cadmium",48,5,12,"uebergang"],
+["In","Indium",49,5,13,"metall"],
+["Sn","Zinn",50,5,14,"metall"],
+["Sb","Antimon",51,5,15,"halbmetall"],
+["Te","Tellur",52,5,16,"halbmetall"],
+["I","Iod",53,5,17,"halogen"],
+["Xe","Xenon",54,5,18,"edelgas"],
+["Cs","Caesium",55,6,1,"alkali"],
+["Ba","Barium",56,6,2,"erdalkali"],
+["La","Lanthan",57,6,3,"lanth"],
+["Ce","Cer",58,9,4,"lanth"],
+["Pr","Praseodym",59,9,5,"lanth"],
+["Nd","Neodym",60,9,6,"lanth"],
+["Pm","Promethium",61,9,7,"lanth"],
+["Sm","Samarium",62,9,8,"lanth"],
+["Eu","Europium",63,9,9,"lanth"],
+["Gd","Gadolinium",64,9,10,"lanth"],
+["Tb","Terbium",65,9,11,"lanth"],
+["Dy","Dysprosium",66,9,12,"lanth"],
+["Ho","Holmium",67,9,13,"lanth"],
+["Er","Erbium",68,9,14,"lanth"],
+["Tm","Thulium",69,9,15,"lanth"],
+["Yb","Ytterbium",70,9,16,"lanth"],
+["Lu","Lutetium",71,9,17,"lanth"],
+["Hf","Hafnium",72,6,4,"uebergang"],
+["Ta","Tantal",73,6,5,"uebergang"],
+["W","Wolfram",74,6,6,"uebergang"],
+["Re","Rhenium",75,6,7,"uebergang"],
+["Os","Osmium",76,6,8,"uebergang"],
+["Ir","Iridium",77,6,9,"uebergang"],
+["Pt","Platin",78,6,10,"uebergang"],
+["Au","Gold",79,6,11,"uebergang"],
+["Hg","Quecksilber",80,6,12,"uebergang"],
+["Tl","Thallium",81,6,13,"metall"],
+["Pb","Blei",82,6,14,"metall"],
+["Bi","Bismut",83,6,15,"metall"],
+["Po","Polonium",84,6,16,"halbmetall"],
+["At","Astat",85,6,17,"halogen"],
+["Rn","Radon",86,6,18,"edelgas"],
+["Fr","Francium",87,7,1,"alkali"],
+["Ra","Radium",88,7,2,"erdalkali"],
+["Ac","Actinium",89,7,3,"actin"],
+["Th","Thorium",90,10,4,"actin"],
+["Pa","Protactinium",91,10,5,"actin"],
+["U","Uran",92,10,6,"actin"],
+["Np","Neptunium",93,10,7,"actin"],
+["Pu","Plutonium",94,10,8,"actin"],
+["Am","Americium",95,10,9,"actin"],
+["Cm","Curium",96,10,10,"actin"],
+["Bk","Berkelium",97,10,11,"actin"],
+["Cf","Californium",98,10,12,"actin"],
+["Es","Einsteinium",99,10,13,"actin"],
+["Fm","Fermium",100,10,14,"actin"],
+["Md","Mendelevium",101,10,15,"actin"],
+["No","Nobelium",102,10,16,"actin"],
+["Lr","Lawrencium",103,10,17,"actin"],
+["Rf","Rutherfordium",104,7,4,"uebergang"],
+["Db","Dubnium",105,7,5,"uebergang"],
+["Sg","Seaborgium",106,7,6,"uebergang"],
+["Bh","Bohrium",107,7,7,"uebergang"],
+["Hs","Hassium",108,7,8,"uebergang"],
+["Mt","Meitnerium",109,7,9,"uebergang"],
+["Ds","Darmstadtium",110,7,10,"uebergang"],
+["Rg","Roentgenium",111,7,11,"uebergang"],
+["Cn","Copernicium",112,7,12,"uebergang"],
+["Nh","Nihonium",113,7,13,"metall"],
+["Fl","Flerovium",114,7,14,"metall"],
+["Mc","Moscovium",115,7,15,"metall"],
+["Lv","Livermorium",116,7,16,"metall"],
+["Ts","Tenness",117,7,17,"halogen"],
+["Og","Oganesson",118,7,18,"edelgas"]
+];
+
+// Lateinische / neulateinische Originalnamen - nur dort, wo sie vom deutschen Namen abweichen
+const LATIN_NAMES = {
+  1:"Hydrogenium", 11:"Natrium", 19:"Kalium", 6:"Carbonium", 7:"Nitrogenium", 8:"Oxygenium", 9:"Fluorum",
+  15:"Phosphorus", 16:"Sulfur", 17:"Chlorum",
+  22:"Titanium", 24:"Chromium", 25:"Manganum", 26:"Ferrum", 27:"Cobaltum",
+  28:"Niccolum", 29:"Cuprum", 30:"Zincum", 33:"Arsenicum", 34:"Selenium",
+  35:"Bromum", 41:"Niobium", 42:"Molybdaenum", 47:"Argentum", 50:"Stannum",
+  51:"Stibium", 52:"Tellurium", 53:"Iodum", 57:"Lanthanum", 58:"Cerium",
+  59:"Praseodymium", 60:"Neodymium", 73:"Tantalum", 74:"Wolframium",
+  78:"Platinum", 79:"Aurum", 80:"Hydrargyrum", 82:"Plumbum", 83:"Bismuthum",
+  85:"Astatium", 92:"Uranium"
+};
+
+const NAMES = {"en": ["Hydrogen", "Helium", "Lithium", "Beryllium", "Boron", "Carbon", "Nitrogen", "Oxygen", "Fluorine", "Neon", "Sodium", "Magnesium", "Aluminium", "Silicon", "Phosphorus", "Sulfur", "Chlorine", "Argon", "Potassium", "Calcium", "Scandium", "Titanium", "Vanadium", "Chromium", "Manganese", "Iron", "Cobalt", "Nickel", "Copper", "Zinc", "Gallium", "Germanium", "Arsenic", "Selenium", "Bromine", "Krypton", "Rubidium", "Strontium", "Yttrium", "Zirconium", "Niobium", "Molybdenum", "Technetium", "Ruthenium", "Rhodium", "Palladium", "Silver", "Cadmium", "Indium", "Tin", "Antimony", "Tellurium", "Iodine", "Xenon", "Caesium", "Barium", "Lanthanum", "Cerium", "Praseodymium", "Neodymium", "Promethium", "Samarium", "Europium", "Gadolinium", "Terbium", "Dysprosium", "Holmium", "Erbium", "Thulium", "Ytterbium", "Lutetium", "Hafnium", "Tantalum", "Tungsten", "Rhenium", "Osmium", "Iridium", "Platinum", "Gold", "Mercury", "Thallium", "Lead", "Bismuth", "Polonium", "Astatine", "Radon", "Francium", "Radium", "Actinium", "Thorium", "Protactinium", "Uranium", "Neptunium", "Plutonium", "Americium", "Curium", "Berkelium", "Californium", "Einsteinium", "Fermium", "Mendelevium", "Nobelium", "Lawrencium", "Rutherfordium", "Dubnium", "Seaborgium", "Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Roentgenium", "Copernicium", "Nihonium", "Flerovium", "Moscovium", "Livermorium", "Tennessine", "Oganesson"], "es": ["Hidrógeno", "Helio", "Litio", "Berilio", "Boro", "Carbono", "Nitrógeno", "Oxígeno", "Flúor", "Neón", "Sodio", "Magnesio", "Aluminio", "Silicio", "Fósforo", "Azufre", "Cloro", "Argón", "Potasio", "Calcio", "Escandio", "Titanio", "Vanadio", "Cromo", "Manganeso", "Hierro", "Cobalto", "Niquel", "Cobre", "Zinc", "Galio", "Germanio", "Arsénico", "Selenio", "Bromo", "Kriptón", "Rubidio", "Estroncio", "Itrio", "Circonio", "Niobio", "Molibdeno", "Tecnecio", "Rutenio", "Rodio", "Paladio", "Plata", "Cadmio", "Indio", "Estaño", "Antimonio", "Telurio", "Yodo", "Xenón", "Cesio", "Bario", "Lantano", "Cerio", "Praseodimio", "Neodimio", "Prometio", "Samario", "Europio", "Gadolinio", "Terbio", "Disprosio", "Holmio", "Erbio", "Tulio", "Iterbio", "Lutecio", "Hafnio", "Tántalo", "Wolframio", "Renio", "Osmio", "Iridio", "Platino", "Oro", "Mercurio", "Talio", "Plomo", "Bismuto", "Polonio", "Astato", "Radón", "Francio", "Radio", "Actinio", "Torio", "Protactinio", "Uranio", "Neptunio", "Plutonio", "Americio", "Curio", "Berkelio", "Californio", "Einstenio", "Fermio", "Mendelevio", "Nobelio", "Lawrencio", "Rutherfordio", "Dubnio", "Seaborgio", "Bohrio", "Hasio", "Meitnerio", "Darmstatio", "Roentgenio", "Copernicio", "Nihonio", "Flerovio", "Moscovio", "Livermorio", "Teneso", "Oganessón"], "fr": ["Hydrogène", "Hélium", "Lithium", "Béryllium", "Bore", "Carbone", "Azote", "Oxygène", "Fluor", "Néon", "Sodium", "Magnésium", "Aluminium", "Silicium", "Phosphore", "Soufre", "Chlore", "Argon", "Potassium", "Calcium", "Scandium", "Titane", "Vanadium", "Chrome", "Manganèse", "Fer", "Cobalt", "Nickel", "Cuivre", "Zinc", "Gallium", "Germanium", "Arsenic", "Sélénium", "Brome", "Krypton", "Rubidium", "Strontium", "Yttrium", "Zirconium", "Niobium", "Molybdène", "Technétium", "Ruthénium", "Rhodium", "Palladium", "Argent", "Cadmium", "Indium", "Étain", "Antimoine", "Tellure", "Iode", "Xénon", "Césium", "Baryum", "Lanthane", "Cérium", "Praséodyme", "Néodyme", "Prométhium", "Samarium", "Europium", "Gadolinium", "Terbium", "Dysprosium", "Holmium", "Erbium", "Thulium", "Ytterbium", "Lutétium", "Hafnium", "Tantale", "Tungstène", "Rhénium", "Osmium", "Iridium", "Platine", "Or", "Mercure", "Thallium", "Plomb", "Bismuth", "Polonium", "Astate", "Radon", "Francium", "Radium", "Actinium", "Thorium", "Protactinium", "Uranium", "Neptunium", "Plutonium", "Américium", "Curium", "Berkélium", "Californium", "Einsteinium", "Fermium", "Mendélévium", "Nobélium", "Lawrencium", "Rutherfordium", "Dubnium", "Seaborgium", "Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Roentgenium", "Copernicium", "Nihonium", "Flérovium", "Moscovium", "Livermorium", "Tennesse", "Oganesson"], "it": ["Idrogeno", "Elio", "Litio", "Berillio", "Boro", "Carbonio", "Azoto", "Ossigeno", "Fluoro", "Neon", "Sodio", "Magnesio", "Alluminio", "Silicio", "Fosforo", "Zolfo", "Cloro", "Argo", "Potassio", "Calcio", "Scandio", "Titanio", "Vanadio", "Cromo", "Manganese", "Ferro", "Cobalto", "Nichel", "Rame", "Zinco", "Gallio", "Germanio", "Arsenico", "Selenio", "Bromo", "Cripto", "Rubidio", "Stronzio", "Ittrio", "Zirconio", "Niobio", "Molibdeno", "Tecnezio", "Rutenio", "Rodio", "Palladio", "Argento", "Cadmio", "Indio", "Stagno", "Antimonio", "Tellurio", "Iodio", "Xeno", "Cesio", "Bario", "Lantanio", "Cerio", "Praseodimio", "Neodimio", "Promezio", "Samario", "Europio", "Gadolinio", "Terbio", "Disprosio", "Olmio", "Erbio", "Tulio", "Itterbio", "Lutezio", "Afnio", "Tantalio", "Wolframio", "Renio", "Osmio", "Iridio", "Platino", "Oro", "Mercurio", "Tallio", "Piombo", "Bismuto", "Polonio", "Astato", "Radon", "Francio", "Radio", "Attinio", "Torio", "Protoattinio", "Uranio", "Nettunio", "Plutonio", "Americio", "Curio", "Berkelio", "Californio", "Einsteinio", "Fermio", "Mendelevio", "Nobelio", "Laurenzio", "Rutherfordio", "Dubnio", "Seaborgio", "Bohrio", "Hassio", "Meitnerio", "Darmstadtio", "Roentgenio", "Copernicio", "Nihonio", "Flerovio", "Moscovio", "Livermorio", "Tennessinio", "Oganessio"]};
+NAMES.de = ELEMENTS.map(e=>e[1]);
+const I18N = {"de": {"title": "Periodensystem-Quiz", "reset": "Zurücksetzen", "enter": "Enter", "clear": "Löschen", "idle": "Drücke „Start“, um die Zeit zu starten und loszuraten.", "latin": "Lateinische Originalnamen ebenfalls akzeptieren", "hint": "(z. B. „Ferrum“)", "time": "Zeit", "waiting": "wartet auf Start", "start": "Start", "found": "{n} von 118 gefunden", "placeholderOff": "Zuerst Start drücken …", "placeholderOn": "Elementname oder Symbol eingeben …", "go": "Los geht’s! Tippe einen Namen oder ein Symbol und drücke Enter.", "unknown": "„{x}“ ist kein bekanntes Element oder Symbol.", "already": "{x} wurde bereits gefunden.", "correct": "Richtig: {x}, Ordnungszahl {n}.", "running": "läuft …", "stopped": "gestoppt", "resetDone": "Zurückgesetzt. Wähle eine Sprache.", "modalT": "Wirklich zurücksetzen?", "modalX": "Dein gesamter Fortschritt und die Zeit werden gelöscht. Das kann nicht rückgängig gemacht werden.", "cancel": "Abbrechen", "confirm": "Ja, zurücksetzen", "win": "Alle 118 Elemente gefunden! Zeit: {x}", "cats": "Alkalimetalle,Erdalkalimetalle,Übergangsmetalle,Lanthanoide,Actinoide,Metalle,Halbmetalle,Nichtmetalle,Halogene,Edelgase"}, "en": {"title": "Periodic Table Quiz", "reset": "Reset", "enter": "Enter", "clear": "Clear", "idle": "Press “Start” to start the timer and begin guessing.", "latin": "Also accept Latin names", "hint": "(e.g. “Ferrum”)", "time": "Time", "waiting": "waiting to start", "start": "Start", "found": "{n} of 118 found", "placeholderOff": "Press Start first …", "placeholderOn": "Type an element name or symbol …", "go": "Go! Type a name or symbol and press Enter.", "unknown": "“{x}” is not a known element or symbol.", "already": "{x} has already been found.", "correct": "Correct: {x}, atomic number {n}.", "running": "running …", "stopped": "stopped", "resetDone": "Reset. Choose a language.", "modalT": "Really reset?", "modalX": "All your progress and your time will be deleted. This cannot be undone.", "cancel": "Cancel", "confirm": "Yes, reset", "win": "All 118 elements found! Time: {x}", "cats": "Alkali metals,Alkaline earth metals,Transition metals,Lanthanides,Actinides,Metals,Metalloids,Nonmetals,Halogens,Noble gases"}, "es": {"title": "Quiz de la tabla periódica", "reset": "Reiniciar", "enter": "Enter", "clear": "Borrar", "idle": "Pulsa «Empezar» para iniciar el tiempo y adivinar.", "latin": "Aceptar también nombres latinos", "hint": "(p. ej. «Ferrum»)", "time": "Tiempo", "waiting": "esperando el inicio", "start": "Empezar", "found": "{n} de 118 encontrados", "placeholderOff": "Primero pulsa Empezar …", "placeholderOn": "Escribe un nombre o símbolo …", "go": "¡Adelante! Escribe un nombre o símbolo y pulsa Enter.", "unknown": "«{x}» no es un elemento o símbolo conocido.", "already": "{x} ya se ha encontrado.", "correct": "Correcto: {x}, número atómico {n}.", "running": "en marcha …", "stopped": "detenido", "resetDone": "Reiniciado. Elige un idioma.", "modalT": "¿Seguro que quieres reiniciar?", "modalX": "Se borrarán todo tu progreso y el tiempo. No se puede deshacer.", "cancel": "Cancelar", "confirm": "Sí, reiniciar", "win": "¡Los 118 elementos encontrados! Tiempo: {x}", "cats": "Metales alcalinos,Metales alcalinotérreos,Metales de transición,Lantánidos,Actínidos,Metales,Semimetales,No metales,Halógenos,Gases nobles"}, "fr": {"title": "Quiz du tableau périodique", "reset": "Réinitialiser", "enter": "Entrée", "clear": "Effacer", "idle": "Appuie sur « Démarrer » pour lancer le chrono et deviner.", "latin": "Accepter aussi les noms latins", "hint": "(p. ex. « Ferrum »)", "time": "Temps", "waiting": "en attente", "start": "Démarrer", "found": "{n} sur 118 trouvés", "placeholderOff": "Appuie d’abord sur Démarrer …", "placeholderOn": "Saisis un nom ou un symbole …", "go": "C’est parti ! Saisis un nom ou un symbole puis Entrée.", "unknown": "« {x} » n’est pas un élément ou symbole connu.", "already": "{x} a déjà été trouvé.", "correct": "Correct : {x}, numéro atomique {n}.", "running": "en cours …", "stopped": "arrêté", "resetDone": "Réinitialisé. Choisis une langue.", "modalT": "Vraiment réinitialiser ?", "modalX": "Toute ta progression et ton temps seront effacés. Action irréversible.", "cancel": "Annuler", "confirm": "Oui, réinitialiser", "win": "Les 118 éléments sont trouvés ! Temps : {x}", "cats": "Métaux alcalins,Métaux alcalino-terreux,Métaux de transition,Lanthanides,Actinides,Métaux,Métalloïdes,Non-métaux,Halogènes,Gaz nobles"}, "it": {"title": "Quiz sulla tavola periodica", "reset": "Azzera", "enter": "Invio", "clear": "Cancella", "idle": "Premi «Avvia» per far partire il tempo e indovinare.", "latin": "Accetta anche i nomi latini", "hint": "(es. «Ferrum»)", "time": "Tempo", "waiting": "in attesa di avvio", "start": "Avvia", "found": "{n} di 118 trovati", "placeholderOff": "Premi prima Avvia …", "placeholderOn": "Scrivi un nome o un simbolo …", "go": "Via! Scrivi un nome o un simbolo e premi Invio.", "unknown": "«{x}» non è un elemento o simbolo noto.", "already": "{x} è già stato trovato.", "correct": "Corretto: {x}, numero atomico {n}.", "running": "in corso …", "stopped": "fermo", "resetDone": "Azzerato. Scegli una lingua.", "modalT": "Vuoi davvero azzerare?", "modalX": "Tutti i progressi e il tempo saranno cancellati. Non si può annullare.", "cancel": "Annulla", "confirm": "Sì, azzera", "win": "Trovati tutti i 118 elementi! Tempo: {x}", "cats": "Metalli alcalini,Metalli alcalino-terrosi,Metalli di transizione,Lantanidi,Attinidi,Metalli,Semimetalli,Non metalli,Alogeni,Gas nobili"}};
+let multi = false, ui = 'en';
+const shownLang = {};
+const t = (k,v={}) => I18N[ui][k].replace(/\{(\w)\}/g,(_,p)=>v[p]);
+const activeLangs = () => multi ? ['de','en','es','fr','it'] : [ui];
+const nameOf = num => NAMES[shownLang[num]][num-1];
+
+// Alternative Schreibweisen: Name -> Ordnungszahl
+const ALT = {
+  de:{Jod:53,Silizium:14,Kalzium:20,Kobalt:27,Zirkonium:40,"Zäsium":55,"Cäsium":55,Zer:58,Zerium:58,Cerium:58,Wismut:83},
+  en:{Aluminum:13,Sulphur:16,Cesium:55,Wolfram:74},
+  es:{Cinc:30,"Criptón":36,Zirconio:40,Iodo:53,Tantalio:73,Tungsteno:74,Volframio:74,Laurencio:103},
+  fr:{Tenessine:117},
+  it:{Argon:18,Kripton:36,Xenon:54,Tungsteno:74}
+};
+
+const CAT_LABELS = {
+  alkali:"Alkalimetalle", erdalkali:"Erdalkalimetalle", uebergang:"Übergangsmetalle",
+  lanth:"Lanthanoide", actin:"Actinoide", metall:"Metalle", halbmetall:"Halbmetalle",
+  nichtmetall:"Nichtmetalle", halogen:"Halogene", edelgas:"Edelgase"
+};
+
+function normalize(str){
+  return str.trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss");
+}
+
+const bySymbol = {};
+const byName = {};
+const byLatin = {};
+ELEMENTS.forEach(el=>{
+  bySymbol[normalize(el[0])] = el[2];
+});
+Object.entries(LATIN_NAMES).forEach(([num,latin])=>{
+  byLatin[normalize(latin)] = Number(num);
+});
+
+const found = new Set();
+
+// -------- Tabelle aufbauen --------
+const ptable = document.getElementById('ptable');
+
+for(let period=1; period<=7; period++){
+  for(let group=1; group<=18; group++){
+    const el = ELEMENTS.find(e=>e[3]===period && e[4]===group);
+    ptable.appendChild(makeCell(el, period, group));
+  }
+}
+const gap = document.createElement('div');
+gap.className='row-gap';
+ptable.appendChild(gap);
+
+for(let period of [9,10]){
+  for(let g=1; g<=3; g++) ptable.appendChild(makeCell(null, period, g, true));
+  for(let group=4; group<=17; group++){
+    const el = ELEMENTS.find(e=>e[3]===period && e[4]===group);
+    ptable.appendChild(makeCell(el, period, group));
+  }
+  ptable.appendChild(makeCell(null, period, 18, true));
+}
+
+function makeCell(el, period, group, placeholder){
+  const div = document.createElement('div');
+  if(placeholder || !el){
+    div.className='cell placeholder';
+    div.style.gridRow = period;
+    div.style.gridColumn = group;
+    return div;
+  }
+  div.className='cell cat-'+el[5];
+  div.id = 'cell-'+el[2];
+  div.style.gridRow = period;
+  div.style.gridColumn = group;
+  div.innerHTML = `
+    <span class="num">${el[2]}</span>
+    <span class="sym"></span>
+    <span class="name"></span>
+  `;
+  return div;
+}
+
+function displayName(el){
+  const name = nameOf(el[2]), latin = LATIN_NAMES[el[2]];
+  return latinToggle.checked && latin && latin!==name ? name+" · "+latin : name;
+}
+
+function refreshFoundNames(){
+  found.forEach(num=>{
+    const el = ELEMENTS.find(e=>e[2]===num);
+    const cell = document.getElementById('cell-'+num);
+    cell.querySelector('.name').textContent = displayName(el);
+  });
+}
+
+// -------- Legende --------
+const legend = document.getElementById('legend');
+Object.entries(CAT_LABELS).forEach(([key,label])=>{
+  const span = document.createElement('span');
+  span.innerHTML = `<i style="background:var(--c-${key})"></i>${label}`;
+  legend.appendChild(span);
+});
+
+// -------- Elemente --------
+const input = document.getElementById('guessInput');
+const enterBtn = document.getElementById('enterBtn');
+const clearBtn = document.getElementById('clearBtn');
+const hardResetBtn = document.getElementById('hardResetBtn');
+const startBtn = document.getElementById('startBtn');
+const feedback = document.getElementById('feedback');
+const progressLabel = document.getElementById('progressLabel');
+const progressPct = document.getElementById('progressPct');
+const progressBar = document.getElementById('progressBar');
+const winBanner = document.getElementById('winBanner');
+const watchSub = document.getElementById('watchSub');
+const latinToggle = document.getElementById('latinToggle');
+const modalOverlay = document.getElementById('modalOverlay');
+const modalCancel = document.getElementById('modalCancel');
+const modalConfirm = document.getElementById('modalConfirm');
+
+let gameStarted = false;
+
+latinToggle.addEventListener('change', refreshFoundNames);
+
+function updateProgress(){
+  const n = found.size;
+  progressLabel.textContent = t('found',{n});
+  progressPct.textContent = Math.round(n/118*100)+"%";
+  progressBar.style.width = (n/118*100)+"%";
+  if(n===118){
+    winBanner.classList.add('show');
+    winBanner.textContent = t('win',{x:document.getElementById('watchTime').textContent});
+    stopWatch();
+  }
+}
+
+function tryGuess(raw){
+  if(!gameStarted) return;
+  const norm = normalize(raw);
+  if(!norm) return;
+  let num = bySymbol[norm], lang = ui;
+  if(num === undefined){
+    // erst die Oberflächensprache prüfen, dann die übrigen
+    for(const l of [ui, ...activeLangs()]){
+      if(!activeLangs().includes(l)) continue;
+      const i = NAMES[l].findIndex(n=>normalize(n)===norm);
+      const alt = Object.entries(ALT[l]).find(([n])=>normalize(n)===norm);
+      if(i>=0){ num = i+1; lang = l; break; }
+      if(alt){ num = alt[1]; lang = l; break; }
+    }
+  }
+  if(num === undefined && latinToggle.checked){
+    num = byLatin[norm];
+  }
+  if(num === undefined){
+    feedback.textContent = t('unknown',{x:raw});
+    feedback.className = 'feedback bad';
+    input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+    return;
+  }
+  const el = ELEMENTS.find(e=>e[2]===num);
+  const cell = document.getElementById('cell-'+num);
+  if(found.has(num)){
+    feedback.textContent = t('already',{x:`${nameOf(num)} (${el[0]})`});
+    feedback.className = 'feedback';
+    return;
+  }
+  found.add(num);
+  shownLang[num] = lang;
+  cell.querySelector('.sym').textContent = el[0];
+  cell.querySelector('.name').textContent = displayName(el);
+  cell.classList.add('found');
+  cell.classList.add('pop');
+  setTimeout(()=>cell.classList.remove('pop'), 350);
+  cell.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+  feedback.textContent = t('correct',{x:displayName(el),n:el[2]});
+  feedback.className = 'feedback ok';
+  updateProgress();
+}
+
+function submitGuess(){
+  tryGuess(input.value);
+  input.value='';
+  input.focus();
+}
+
+input.addEventListener('keydown', e=>{
+  if(e.key==='Enter') submitGuess();
+});
+enterBtn.addEventListener('click', submitGuess);
+
+clearBtn.addEventListener('click', ()=>{
+  input.value='';
+  input.focus();
+});
+
+startBtn.addEventListener('click', ()=>{
+  gameStarted = true;
+  input.disabled = false;
+  enterBtn.disabled = false;
+  input.placeholder = t('placeholderOn');
+  startBtn.classList.add('hidden');
+  feedback.textContent = t('go');
+  feedback.className = 'feedback';
+  startWatch();
+  input.focus();
+});
+
+// -------- Bestätigungs-Modal --------
+function openModal(){ modalOverlay.classList.add('show'); }
+function closeModal(){ modalOverlay.classList.remove('show'); }
+
+hardResetBtn.addEventListener('click', openModal);
+modalCancel.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', e=>{ if(e.target === modalOverlay) closeModal(); });
+
+modalConfirm.addEventListener('click', ()=>{
+  closeModal();
+
+  found.clear();
+  document.querySelectorAll('.cell.found').forEach(c=>{
+    c.classList.remove('found','pop');
+    c.querySelector('.sym').textContent = '';
+    c.querySelector('.name').textContent = '';
+  });
+  updateProgress();
+  winBanner.classList.remove('show');
+
+  resetWatch();
+  gameStarted = false;
+  input.disabled = true;
+  enterBtn.disabled = true;
+  input.value = '';
+  input.placeholder = t('placeholderOff');
+  startBtn.classList.remove('hidden');
+
+  feedback.textContent = t('resetDone');
+  langOverlay.classList.add('show');
+  feedback.className = 'feedback';
+});
+
+// -------- Stoppuhr --------
+let watchStart = 0;
+let watchInterval = null;
+let watchElapsedMs = 0;
+let watchRunning = false;
+
+function formatTime(ms){
+  const totalSec = Math.floor(ms/1000);
+  const h = Math.floor(totalSec/3600);
+  const m = Math.floor((totalSec%3600)/60);
+  const s = totalSec%60;
+  if(h>0) return String(h).padStart(2,'0')+":"+String(m).padStart(2,'0')+":"+String(s).padStart(2,'0');
+  return String(m).padStart(2,'0')+":"+String(s).padStart(2,'0');
+}
+
+function tickWatch(){
+  const now = Date.now();
+  const ms = watchElapsedMs + (now - watchStart);
+  document.getElementById('watchTime').textContent = formatTime(ms);
+}
+
+function startWatch(){
+  watchStart = Date.now();
+  watchRunning = true;
+  watchSub.textContent = t('running');
+  watchInterval = setInterval(tickWatch, 250);
+}
+function stopWatch(){
+  if(!watchRunning) return;
+  watchElapsedMs += Date.now() - watchStart;
+  watchRunning = false;
+  clearInterval(watchInterval);
+  watchSub.textContent = t('stopped');
+}
+function resetWatch(){
+  clearInterval(watchInterval);
+  watchElapsedMs = 0;
+  watchRunning = false;
+  document.getElementById('watchTime').textContent = '00:00';
+  watchSub.textContent = t('waiting');
+}
+
+const langOverlay = document.getElementById('langOverlay');
+const $ = q => document.querySelector(q);
+function applyLanguage(){
+  document.documentElement.lang = ui;
+  document.title = t('title');
+  const map = {'h1':'title','#hardResetBtn':'reset','#enterBtn':'enter','#clearBtn':'clear','#feedback':'idle',
+    '.settings-label':'latin','.settings-hint':'hint','.watch-label':'time','#watchSub':'waiting','#startBtn':'start',
+    '#modalOverlay .modal-title':'modalT','#modalOverlay .modal-text':'modalX','#modalCancel':'cancel','#modalConfirm':'confirm'};
+  for(const [q,k] of Object.entries(map)) $(q).textContent = t(k);
+  input.placeholder = t('placeholderOff');
+  const cats = t('cats').split(',');
+  legend.querySelectorAll('span').forEach((span,i)=>span.lastChild.textContent = cats[i]);
+  updateProgress();
+}
+langOverlay.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
+  ui = b.dataset.lang;
+  multi = document.getElementById('multiToggle').checked;
+  applyLanguage();
+  langOverlay.classList.remove('show');
+}));
+
+updateProgress();
+</script>
+</body>
+</html>
